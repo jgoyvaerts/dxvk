@@ -46,6 +46,7 @@ namespace dxvk {
    */
   struct DxvkSubmitEntry {
     uint64_t            timeline = 0u;
+    VkResult            result   = VK_SUCCESS;
     DxvkSubmitInfo      submit;
     DxvkPresentInfo     present;
     DxvkTimelineSemaphoreValues timelines;
@@ -86,6 +87,17 @@ namespace dxvk {
      */
     VkResult getLastError() const {
       return m_lastError.load();
+    }
+
+    /**
+     * \brief Records a device-level error observed outside submission
+     *
+     * Ensures device loss observed by WSI or synchronization calls is
+     * reflected in \ref getLastError without downgrading DEVICE_LOST.
+     * \param [in] status Vulkan error code
+     */
+    void notifyError(VkResult status) {
+      recordError(status);
     }
     
     /**
@@ -202,6 +214,8 @@ namespace dxvk {
     sync::Fence                 m_submitTimeline;
 
     uint64_t                    m_submissionTimeout = 5'000'000'000ull;
+
+    VkResult recordError(VkResult status);
 
     void submitCmdLists();
 
